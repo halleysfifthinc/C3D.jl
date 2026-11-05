@@ -225,3 +225,15 @@ end
 
     @test roundtrip(f).analog == f.analog
 end
+
+# ANALOG:USED == 1 with ANALOG:OFFSET and SCALE arrays longer than one element shouldn't throw error
+@testitem "Write: single analog channel" setup=[TestUtils] begin
+    using LazyArtifacts
+    f = readc3d(artifact"sample01/Eb015pr.c3d")
+    channel = first(keys(f.analog))
+    data = f.analog[channel]
+    f.groups[:ANALOG].params[:USED].payload.data = 1
+    filter!(p -> first(p) == channel, f.analog)
+
+    @test roundtrip(f).analog[channel] == data
+end

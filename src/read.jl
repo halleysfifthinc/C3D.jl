@@ -132,33 +132,27 @@ function readdata(
     end
 
     if haschannels
-        if numchannels == 1
-            ANALOG_OFFSET = groups[:ANALOG][Float32, :OFFSET]
-            SCALE = groups[:ANALOG][Float32, :GEN_SCALE] * groups[:ANALOG][Float32, :SCALE]
-            analog .= (analog .- ANALOG_OFFSET) .* SCALE
+        if haskey(groups[:ANALOG], :OFFSET2)
+            off_labels = get_multipled_parameter_names(groups, :ANALOG, :OFFSET)
+            VECANALOG_OFFSET = convert(Vector{Float32}, reduce(vcat,
+                groups[:ANALOG][Vector{Int}, offset]
+                for offset in off_labels))[1:numchannels]
         else
-            if haskey(groups[:ANALOG], :OFFSET2)
-                off_labels = get_multipled_parameter_names(groups, :ANALOG, :OFFSET)
-                VECANALOG_OFFSET = convert(Vector{Float32}, reduce(vcat,
-                    groups[:ANALOG][Vector{Int}, offset]
-                    for offset in off_labels))[1:numchannels]
-            else
-                VECANALOG_OFFSET = convert(Vector{Float32},
-                    groups[:ANALOG][Vector{Int}, :OFFSET][1:numchannels])
-            end
-
-            if haskey(groups[:ANALOG], :SCALE2)
-                scale_labels = get_multipled_parameter_names(groups, :ANALOG, :SCALE)
-                VECSCALE = reduce(vcat,
-                    groups[:ANALOG][Vector{Float32}, scale]
-                    for scale in scale_labels)[1:numchannels]
-            else
-                VECSCALE = groups[:ANALOG][Vector{Float32}, :SCALE][1:numchannels]
-            end
-            VECSCALE .*= groups[:ANALOG][Float32, :GEN_SCALE]
-
-            analog .= (analog .- VECANALOG_OFFSET) .* VECSCALE
+            VECANALOG_OFFSET = convert(Vector{Float32},
+                groups[:ANALOG][Vector{Int}, :OFFSET][1:numchannels])
         end
+
+        if haskey(groups[:ANALOG], :SCALE2)
+            scale_labels = get_multipled_parameter_names(groups, :ANALOG, :SCALE)
+            VECSCALE = reduce(vcat,
+                groups[:ANALOG][Vector{Float32}, scale]
+                for scale in scale_labels)[1:numchannels]
+        else
+            VECSCALE = groups[:ANALOG][Vector{Float32}, :SCALE][1:numchannels]
+        end
+        VECSCALE .*= groups[:ANALOG][Float32, :GEN_SCALE]
+
+        analog .= (analog .- VECANALOG_OFFSET) .* VECSCALE
     end
 
     return (point', permutedims(residuals), analog')
