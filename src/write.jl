@@ -172,8 +172,8 @@ end
 
 Write a .c3d file to disk at `filename`.
 
-This function will add or append the write date/time and C3D.jl version to the
-MANUFACTURER:EDITED parameter.
+A MANUFACTURER:EDITED parameter and/or entry, with the write date/time and C3D.jl version,
+will be added to the written file only (in-memory file `f` is not modified).
 """
 function writec3d(filename::String, f::C3DFile)
     open(filename, "w") do io
@@ -181,27 +181,35 @@ function writec3d(filename::String, f::C3DFile)
     end
 end
 
-function add_edited!(f::C3DFile{END}) where END
-    get!(f.groups, :MANUFACTURER, Group{END}("MANUFACTURER", "Manufacturer information"))
-    p = get!(f.groups[:MANUFACTURER].params, :EDITED, Parameter("EDITED", "C3D file edit record", ""))
-    if p isa Parameter{ScalarParameter{String}}
-        p = Parameter{StringParameter}(p)
+# Returns a shallow copy of `f` whose MANUFACTURER:EDITED parameter has an entry for this
+# write. Only the group dictionary, the MANUFACTURER group, and the EDITED parameter are
+# copied, so that `f`'s own edit record is left as it was.
+function with_edited(f::C3DFile{END}) where END
+    groups = copy(f.groups)
+    if haskey(groups, :MANUFACTURER)
+        manufacturer = copy(groups[:MANUFACTURER])
+    else
+        manufacturer = Group{END}("MANUFACTURER", "Manufacturer information")
     end
-    _data = data(p)::Vector{String}
-    if isempty(_data)
-        push!(_data, edited_desc())
-    elseif length(_data) == 1 && isempty(only(_data))
+    groups[:MANUFACTURER] = manufacturer
+
+    p = get(manufacturer.params, :EDITED, Parameter("EDITED", "C3D file edit record", ""))
+    # The entries are copied into a new parameter (a scalar string becomes the first entry)
+    p = Parameter{StringParameter}(p)
+    _data = data(p)
+    if length(_data) == 1 && isempty(only(_data))
         _data[1] = edited_desc()
     else
         push!(_data, edited_desc())
     end
-    f.groups[:MANUFACTURER].params[:EDITED] = p
+    manufacturer.params[:EDITED] = p
 
-    return nothing
+    return C3DFile(f.name, f.header, groups, f.point, f.residual, f.cameras, f.analog)
 end
 
 function writec3d(io::IO, f::C3DFile{END}) where {END <: AbstractEndian}
-    add_edited!(f)
+    # Everything below writes the copy with the new edit record
+    f = with_edited(f)
 
     # we may add groups and/or parameters during read validation; default gids for new
     # groups or parameters is zero

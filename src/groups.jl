@@ -46,6 +46,11 @@ function Group(name::String, desc::String, params=LittleDict{Symbol,Parameter,Ve
     return Group{LE{Float32}}(0, gid, locked, 0, name, desc, params)
 end
 
+function Base.copy(g::Group{END}) where {END<:AbstractEndian}
+    return Group{END}(g.pos, g.gid, g.locked, g.np, g._name, g.name, g._desc,
+        copy(g.params))
+end
+
 function Base.:(==)(g1::Group, g2::Group)
     return g1.gid === g2.gid && g1.name === g2.name && g1.params == g2.params
 end

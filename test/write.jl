@@ -237,3 +237,43 @@ end
 
     @test roundtrip(f).analog[channel] == data
 end
+
+@testitem "Write: MANUFACTURER:EDITED" setup=[TestUtils] begin
+    using LazyArtifacts
+    using C3D: Parameter, ScalarParameter
+
+    # One or more writes shouldn't add any MANUFACTURER:EDITED entries to the original
+    # in-memory file
+    edits(f) = f.groups[:MANUFACTURER][Vector{String}, :EDITED]
+    f = readc3d(artifact"sample01/Eb015pr.c3d") # has no MANUFACTURER group
+    first_write = roundtrip(f)
+    second_write = roundtrip(f)
+    @test !haskey(f.groups, :MANUFACTURER)
+    @test length(edits(first_write)) == 1
+    @test length(edits(second_write)) == 1
+    # a file read back is a new source, so writing it adds a second entry
+    @test length(edits(roundtrip(first_write))) == 2
+
+    # Refusing to write out-of-spec files shouldn't modify in-memory file either
+    evart = readc3d(artifact"sample11/evart.c3d") # has no MANUFACTURER group
+    @test_throws ArgumentError writec3d(IOBuffer(), evart)
+    @test !haskey(evart.groups, :MANUFACTURER)
+
+    edited(x::Vector) = Parameter("EDITED", "", x)
+    # A numeric array with one element is read as a scalar
+    edited(x::Number) = Parameter(0, 0, false, 0, "EDITED", "", ScalarParameter(x))
+    # Weird files with scalar/vector numeric EDITED entries should convert to string (so we
+    # can write our own normal entry)
+    @testset for record in (Int8[1, 2], Int16[1, 2], Float32[1.5, 2.5],
+                            Int8(1), Int16(1), 1.5f0)
+        f = readc3d(artifact"sample01/Eb015pr.c3d") # has no MANUFACTURER group
+        manufacturer = valtype(f.groups)("MANUFACTURER", "")
+        manufacturer.params[:EDITED] = edited(record)
+        f.groups[:MANUFACTURER] = manufacturer
+
+        written = roundtrip(f).groups[:MANUFACTURER][Vector{String}, :EDITED]
+        @test length(written) == length(record) + 1
+        @test written[begin:end-1] == string.(vcat(record))
+        @test f.groups[:MANUFACTURER][:EDITED] === record
+    end
+end
