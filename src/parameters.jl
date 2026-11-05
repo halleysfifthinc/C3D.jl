@@ -46,6 +46,10 @@ function StringParameter(s::String)
     return StringParameter([s])
 end
 
+function StringParameter(v::Vector{<:Number})
+    return StringParameter(string.(v))
+end
+
 mutable struct ScalarParameter{T} <: AbstractParameter{T,0}
     data::T
 end
@@ -68,9 +72,14 @@ function Parameter(name, desc, payload::T; gid=0, locked=signbit(gid)) where {T 
     return Parameter(0, gid, locked, 0, name, desc, ScalarParameter{T}(payload))
 end
 
-function Parameter{StringParameter}(p::Parameter{ScalarParameter{String}})
+function Parameter{StringParameter}(p::Parameter{ScalarParameter{T}}) where T
     return Parameter{StringParameter}(p.pos, p.gid, p.locked, p.np, p._name, p.name,
-        p._desc, StringParameter(p.payload.data))
+        p._desc, StringParameter(string(p.payload.data)))
+end
+
+function Parameter{StringParameter}(p::Parameter{T}) where T <: Union{StringParameter, ArrayParameter{U,1} where U}
+    return Parameter{StringParameter}(p.pos, p.gid, p.locked, p.np, p._name, p.name,
+        p._desc, StringParameter(copy(p.payload.data)))
 end
 
 function Base.unsigned(p::Parameter{<:AbstractParameter{T}}) where {T <: Number}
