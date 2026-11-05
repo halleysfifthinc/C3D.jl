@@ -99,9 +99,9 @@ function assemble_analogdata(h::Header{END}, f::C3DFile{END}, ::Type{T}) where {
 
         if haskey(f.groups[:ANALOG], :SCALE2)
             scale_labels = get_multipled_parameter_names(f.groups, :ANALOG, :SCALE)
-            VECANALOG_SCALE = convert(Vector{Float32}, reduce(vcat,
-                f.groups[:ANALOG][Vector{Int}, scale]
-                for scale in scale_labels))[1:numchannels]'
+            VECANALOG_SCALE = reduce(vcat,
+                f.groups[:ANALOG][Vector{Float32}, scale]
+                for scale in scale_labels)[1:numchannels]'
         else
             VECANALOG_SCALE = f.groups[:ANALOG][Vector{Float32}, :SCALE][1:numchannels]'
         end
