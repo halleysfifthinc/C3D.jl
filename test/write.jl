@@ -212,3 +212,16 @@ end
     @test allunique(gid.(values(f.groups)))
     @test gid(f.groups[:OTHER]) == 10
 end
+
+@testitem "Write: fractional ANALOG:SCALE with SCALE2" setup=[TestUtils] begin
+    using LazyArtifacts
+    using C3D: Parameter, gid
+    f = readc3d(artifact"sample01/Eb015pr.c3d")
+    A = f.groups[:ANALOG]
+    # The existence of a multipled (ie 2+) "SCALE" parameter used to trigger (buggy) code
+    # that made an intermediate conversion of all SCALE values to Ints, which would fail to
+    # round-trip
+    A.params[:SCALE2] = Parameter("SCALE2", "", Float32[]; gid=gid(A))
+
+    @test roundtrip(f).analog == f.analog
+end

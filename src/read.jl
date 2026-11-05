@@ -149,9 +149,9 @@ function readdata(
 
             if haskey(groups[:ANALOG], :SCALE2)
                 scale_labels = get_multipled_parameter_names(groups, :ANALOG, :SCALE)
-                VECSCALE = convert(Vector{Float32}, reduce(vcat,
-                    groups[:ANALOG][Vector{Int}, scale]
-                    for scale in scale_labels))[1:numchannels]
+                VECSCALE = reduce(vcat,
+                    groups[:ANALOG][Vector{Float32}, scale]
+                    for scale in scale_labels)[1:numchannels]
             else
                 VECSCALE = groups[:ANALOG][Vector{Float32}, :SCALE][1:numchannels]
             end
