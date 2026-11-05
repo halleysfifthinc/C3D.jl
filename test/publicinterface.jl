@@ -20,6 +20,11 @@ end
 
     @test numanalogframes(readc3d(artifact"sample36/18124framesi.c3d")) == 0
     @test numanalogframes(readc3d(artifact"sample01/Eb015pr.c3d")) == 1800
+
+    # Calling numanalogframes on out-of-spec (ANALOG:RATE not an integer multiple of
+    # POINT:RATE) shouldn't throw
+    evart = readc3d(artifact"sample11/evart.c3d")
+    @test numanalogframes(evart) == numpointframes(evart) * evart.header.aspf
 end
 
 @testitem "Show" setup=[TestUtils] begin
