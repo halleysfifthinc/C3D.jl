@@ -215,8 +215,10 @@ function numanalogframes(f::C3DFile)
     if iszero(f.groups[:ANALOG][Int, :USED])
         return 0
     else
-        aspf = convert(Int, f.groups[:ANALOG][Float32, :RATE] /
-                            f.groups[:POINT][Float32, :RATE])
+        ratio = f.groups[:ANALOG][Float32, :RATE] / f.groups[:POINT][Float32, :RATE]
+        # Out-of-spec file may not have integer ratio of analog-samples-per-frame, so
+        # fallback to the header's value
+        aspf = isinteger(ratio) ? convert(Int, ratio) : Int(f.header.aspf)
         return numpointframes(f)*aspf
     end
 end
